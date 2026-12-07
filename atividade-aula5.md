@@ -8,39 +8,51 @@
 - **Turma:** 912-A
 - **Data:** 07/12/2026
 - **Disciplina:** Laboratório de Sistemas Operacionais e Redes
+- **Prática:** Estrutura de Diretórios do Linux (FHS) e Pastas Departamentais com Permissões
 
 ## 2. Objetivo
 
-O objetivo desta atividade foi conhecer a estrutura de diretórios padrão do Linux (FHS), compreender a função das principais pastas do sistema e criar uma estrutura de diretórios para simular departamentos de uma empresa.
+O objetivo desta atividade foi conhecer a estrutura de diretórios do Linux, compreender a função das principais pastas do sistema e aprender a organizar diretórios utilizando comandos do terminal.
 
-Também foram praticados comandos para criação de diretórios, gerenciamento de usuários e grupos, alteração de proprietários e configuração de permissões de acesso.
+Também foram realizados procedimentos de criação de grupos de usuários, definição de proprietários e aplicação de permissões com os comandos `chown` e `chmod`.
+
+Por fim, foram realizados testes de acesso para verificar como as permissões impedem que usuários de outros departamentos acessem arquivos e pastas restritos.
 
 ## 3. Ambiente utilizado
 
 - **Virtualizador:** Oracle VM VirtualBox
 - **Sistema operacional:** Ubuntu Server
-- **Terminal:** Terminal do Linux
+- **Máquina virtual:** ubuntu-server
 - **Usuário administrativo:** administrador
-- **Usuários utilizados:** fulano, cicrano, beltrano e novato.
+- **Usuários utilizados:** fulano, cicrano, beltrano e novato
+- **Terminal:** Terminal do Ubuntu Server
 
 ## 4. Procedimentos realizados
 
 ### 4.1. Passo 1 — Explorando as pastas do sistema
 
-Inicialmente, foi acessada a raiz do sistema Linux utilizando o comando `cd /`. Em seguida, foi utilizado `ls` para visualizar os diretórios principais.
+Inicialmente, acessei o diretório raiz do Linux utilizando o comando `cd /`. Em seguida, utilizei o comando `ls` para visualizar os principais diretórios existentes no sistema.
 
 ```bash
 cd /
 ls
 ```
 
-Depois, foram consultados os diretórios `/bin` e `/sbin` para verificar se são links simbólicos.
+![Listagem dos diretórios da raiz](imagens/aula5_ls_raiz.png)
+
+A listagem permitiu visualizar a organização dos diretórios principais do Linux, mostrando que todos estão organizados a partir da raiz `/`.
+
+Em seguida, utilizei o comando `ls -ld` para verificar os diretórios `/bin` e `/sbin`.
 
 ```bash
 ls -ld /bin /sbin
 ```
 
-Também foi acessado o diretório `/etc`, utilizando os comandos `pwd` e `ls -F | head -n 15` para identificar a localização atual e listar os primeiros itens.
+![Verificação dos diretórios bin e sbin](imagens/aula5_bin_sbin.png)
+
+Foi possível observar que esses diretórios são links simbólicos que apontam para diretórios dentro de `/usr`, facilitando a organização dos comandos do sistema.
+
+Depois, acessei o diretório `/etc` e utilizei `pwd` para confirmar minha localização. Também utilizei `ls -F | head -n 15` para visualizar os primeiros 15 itens.
 
 ```bash
 cd /etc
@@ -48,312 +60,293 @@ pwd
 ls -F | head -n 15
 ```
 
-Por último, foram consultados os registros de autenticação do sistema.
+![Verificação do diretório etc](imagens/aula5_etc_pwd.png)
+
+O comando `pwd` mostrou o caminho atual, enquanto o `ls -F` permitiu identificar os diretórios e arquivos existentes em `/etc`.
+
+Por último, consultei o log de autenticação do sistema.
 
 ```bash
 sudo tail -n 10 /var/log/auth.log
 ```
 
-**Evidências:**
+![Consulta ao log de autenticação](imagens/aula5_auth_log.png)
 
-![Listagem da raiz](aula5_ls_raiz.png)
-
-![Diretórios bin e sbin](aula5_bin_sbin.png)
-
-![Consulta do diretório etc](aula5_etc_pwd.png)
-
-![Registros de autenticação](aula5_auth_log.png)
-
-Os comandos permitiram conhecer a organização dos diretórios do Linux. Também foi possível observar a função dos diretórios principais e consultar informações relacionadas à autenticação do sistema.
+Esse procedimento permitiu visualizar registros relacionados à autenticação, aos acessos e à utilização de comandos administrativos no sistema.
 
 ### 4.2. Passo 2 — Criando as pastas dos departamentos
 
 Nesta etapa, foi criada uma estrutura de diretórios para representar dois departamentos de uma empresa: Tecnologia da Informação e Vendas.
 
-O departamento de TI recebeu a pasta `ti-dept`, com a subpasta `projetos`. O departamento de Vendas recebeu a pasta `vendas-dept`, com a subpasta `relatorios`.
+O departamento de TI possui a pasta `ti-dept` e uma subpasta chamada `projetos`. Já o departamento de Vendas possui a pasta `vendas-dept` e uma subpasta chamada `relatorios`.
 
-Para criar os diretórios de uma só vez, foi utilizado o comando `mkdir -p`.
+Para criar os diretórios de uma só vez, utilizei:
 
 ```bash
 cd /srv
 sudo mkdir -p ti-dept/projetos vendas-dept/relatorios
+```
+
+Em seguida, utilizei `ls -R` para visualizar toda a estrutura criada.
+
+```bash
 ls -R
 ```
 
-O comando `ls -R` foi utilizado para visualizar a estrutura criada, incluindo as subpastas.
+![Criação e listagem das pastas departamentais](imagens/aula5_mkdir_ls_r.png)
 
-**Evidência:**
+O resultado mostrou que as pastas e suas respectivas subpastas foram criadas corretamente dentro de `/srv`.
 
-![Criação e listagem dos diretórios](aula5_mkdir_ls_r.png)
+### 4.3. Passo 3 — Criando grupos e adicionando usuários
 
-A listagem permite verificar a criação das pastas dos dois departamentos e suas respectivas subpastas.
+Nesta etapa, foram criados dois grupos para separar os usuários de acordo com seus departamentos.
 
-### 4.3. Passo 3 — Criando os grupos e adicionando os usuários
+O grupo `ti-group` foi destinado ao departamento de Tecnologia, enquanto `vendas-group` foi destinado ao departamento de Vendas.
 
-Foram criados dois grupos para separar os usuários de acordo com seus departamentos.
+Os comandos utilizados foram:
 
 ```bash
 sudo groupadd ti-group
 sudo groupadd vendas-group
-```
 
-Em seguida, os usuários foram adicionados aos respectivos grupos utilizando o comando `usermod -aG`.
-
-```bash
 sudo usermod -aG ti-group fulano
 sudo usermod -aG vendas-group cicrano
 ```
 
-Depois, foram consultadas as informações dos usuários com o comando `id`.
+Depois, utilizei o comando `id` para verificar os grupos dos usuários.
 
 ```bash
 id fulano
 id cicrano
 ```
 
-O usuário Fulano foi associado ao grupo `ti-group`, enquanto Cicrano foi associado ao grupo `vendas-group`. O usuário Novato permaneceu sem esses grupos departamentais.
+![Verificação dos grupos dos usuários](imagens/aula5_grupos_id.png)
 
-**Evidência:**
+A verificação permitiu confirmar a associação dos usuários aos grupos correspondentes. O usuário `fulano` foi associado ao grupo de TI e o usuário `cicrano` ao grupo de Vendas.
 
-![Identificação de usuários e grupos](aula5_grupos_id.png)
-
-A consulta permite verificar os grupos aos quais cada usuário pertence, demonstrando como o Linux organiza os acessos por meio de grupos.
+O parâmetro `-aG` foi utilizado para adicionar os usuários aos novos grupos sem remover suas associações anteriores.
 
 ### 4.4. Passo 4 — Definindo donos e permissões das pastas
 
-Inicialmente, foram verificadas as permissões e os proprietários das pastas criadas.
+Inicialmente, verifiquei os proprietários e as permissões das pastas utilizando:
 
 ```bash
 ls -ld ti-dept vendas-dept
 ```
 
-Depois, foi utilizado o comando `chown` para definir o usuário administrador como proprietário e atribuir o grupo correspondente a cada departamento.
+Em seguida, utilizei `chown` para definir o usuário administrador como proprietário e associar cada pasta ao grupo correspondente.
 
 ```bash
 sudo chown -R administrador:ti-group ti-dept
 sudo chown -R administrador:vendas-group vendas-dept
 ```
 
-Em seguida, foi aplicada a permissão `770` nas duas estruturas.
+Depois, utilizei `chmod` para aplicar a permissão 770 às pastas.
 
 ```bash
 sudo chmod -R 770 ti-dept
 sudo chmod -R 770 vendas-dept
 ```
 
-Por fim, foi realizada uma nova consulta para verificar as alterações.
+Por último, conferi as alterações:
 
 ```bash
 ls -ld ti-dept vendas-dept
 ```
 
-A permissão `770` significa que o proprietário e os integrantes do grupo possuem permissão de leitura, escrita e execução. Os demais usuários não possuem acesso.
+![Alteração dos proprietários e permissões](imagens/aula5_chown_chmod.png)
 
-**Evidência:**
-
-![Alteração de proprietários e permissões](aula5_chown_chmod.png)
-
-O resultado permite verificar a configuração dos proprietários, grupos e permissões das pastas departamentais.
+A permissão 770 permite que o proprietário e os integrantes do grupo tenham acesso completo às pastas. Os demais usuários ficam sem permissão de acesso.
 
 ### 4.5. Passo 5 — Criando um arquivo confidencial
 
-Foi criado um arquivo chamado `arquitetura_rede.txt` dentro da pasta de projetos do departamento de TI.
+Nesta etapa, foi criado um arquivo chamado `arquitetura_rede.txt` dentro da pasta de projetos do departamento de TI.
+
+Para isso, utilizei o comando `touch`:
 
 ```bash
 sudo touch ti-dept/projetos/arquitetura_rede.txt
 ```
 
-Depois, foram definidos o proprietário, o grupo e as permissões do arquivo.
+Em seguida, defini o proprietário, o grupo e as permissões do arquivo.
 
 ```bash
 sudo chown administrador:ti-group ti-dept/projetos/arquitetura_rede.txt
+
 sudo chmod 660 ti-dept/projetos/arquitetura_rede.txt
 ```
 
-Para verificar as configurações, foi utilizado:
+Para verificar o resultado, utilizei:
 
 ```bash
 ls -l ti-dept/projetos/
 ```
 
-A permissão `660` permite que o proprietário e os integrantes do grupo leiam e modifiquem o arquivo, enquanto os demais usuários não possuem acesso.
+![Arquivo com permissão 660](imagens/aula5_arquivo_660.png)
 
-**Evidência:**
-
-![Arquivo com permissão 660](aula5_arquivo_660.png)
-
-A configuração demonstra como proteger arquivos confidenciais, restringindo o acesso somente ao proprietário e aos integrantes do grupo autorizado.
+O resultado apresenta a permissão `-rw-rw----`, indicando que o proprietário e os integrantes do grupo podem ler e modificar o arquivo, enquanto os outros usuários não possuem acesso.
 
 ## 5. Testes de isolamento
 
-Após configurar os grupos e as permissões, foram realizados testes com diferentes usuários para verificar se cada um conseguia acessar somente os diretórios permitidos.
+Após configurar os grupos e as permissões, foram realizados testes utilizando diferentes usuários para verificar se o isolamento dos departamentos estava funcionando corretamente.
 
-### 5.1. Teste A — Usuário Fulano
+### 5.1. Teste A — Usuário fulano (acesso permitido)
 
-O primeiro teste foi realizado com o usuário Fulano, que pertence ao grupo `ti-group`.
+Primeiramente, entrei no sistema utilizando o usuário `fulano`.
 
 ```bash
 su - fulano
 whoami
 pwd
-cd /srv/ti-dept
-ls -l projetos/
-echo "Rede do lab: 172.20.20.0/22" >> projetos/arquitetura_rede.txt
-cat projetos/arquitetura_rede.txt
-exit
 ```
 
-Como Fulano pertence ao grupo de TI, ele possui autorização para acessar a pasta, visualizar o arquivo e realizar alterações.
+Depois, acessei a pasta do departamento de TI e verifiquei o arquivo criado.
 
-**Evidência:**
+```bash
+cd /srv/ti-dept
+ls -l projetos/
+```
 
-![Teste A com Fulano](aula5_teste_a_fulano.png)
+Para testar a permissão de escrita, utilizei:
 
-O teste demonstra o acesso permitido ao departamento de TI, conforme as permissões configuradas.
+```bash
+echo "Rede do lab: 172.20.20.0/22" >> projetos/arquitetura_rede.txt
 
-### 5.2. Teste B — Usuário Cicrano
+cat projetos/arquitetura_rede.txt
+```
 
-O segundo teste foi realizado com o usuário Cicrano, que pertence ao grupo `vendas-group`.
+![Teste de acesso do usuário fulano](imagens/aula5_teste_a_fulano.png)
+
+O teste demonstrou que o usuário `fulano`, pertencente ao grupo `ti-group`, conseguiu acessar a pasta e ler e escrever no arquivo, conforme as permissões configuradas.
+
+### 5.2. Teste B — Usuário cicrano (acesso negado)
+
+Em seguida, realizei o teste com o usuário `cicrano`, pertencente ao grupo de Vendas.
 
 ```bash
 su - cicrano
 cd /srv/ti-dept
-cd /srv/vendas-dept
-ls
-exit
 ```
 
-Ao tentar acessar a pasta do departamento de TI, o usuário recebe a mensagem `Permission denied`, pois não pertence ao grupo autorizado.
+Também verifiquei o acesso à pasta do próprio departamento:
 
-Entretanto, consegue acessar normalmente a pasta do departamento de Vendas.
+```bash
+cd /srv/vendas-dept
+ls
+```
 
-**Evidência:**
+![Teste de acesso do usuário cicrano](imagens/aula5_teste_b_cicrano.png)
 
-![Teste B com Cicrano](aula5_teste_b_cicrano.png)
+O resultado demonstrou que o usuário `cicrano` não conseguiu acessar a pasta do departamento de TI, recebendo a mensagem `Permission denied`. Entretanto, conseguiu acessar normalmente a pasta de Vendas, pois pertence ao grupo correspondente.
 
-O resultado demonstra que o isolamento entre departamentos está funcionando corretamente.
+### 5.3. Teste C — Usuário novato (acesso negado)
 
-### 5.3. Teste C — Usuário Novato
-
-O terceiro teste foi realizado com o usuário Novato, que não pertence aos grupos departamentais.
+Por último, realizei os testes com o usuário `novato`, que não pertence aos grupos de TI ou Vendas.
 
 ```bash
 su - novato
 cd /srv/ti-dept
-cd /srv/vendas-dept
-exit
 ```
 
-O usuário Novato não possui autorização para acessar nenhuma das duas pastas, recebendo a mensagem `Permission denied` nas tentativas.
+Depois, também tentei acessar a pasta de Vendas:
 
-**Evidência:**
+```bash
+cd /srv/vendas-dept
+```
 
-![Teste C com Novato](aula5_teste_c_novato.png)
+![Teste de acesso do usuário novato](imagens/aula5_teste_c_novato.png)
 
-O teste demonstra que usuários externos aos grupos departamentais não conseguem acessar os diretórios protegidos.
+O resultado demonstrou que o usuário `novato` não conseguiu acessar nenhuma das duas pastas, recebendo a mensagem `Permission denied`. Isso confirma que usuários que não pertencem aos grupos autorizados não conseguem acessar os diretórios departamentais.
 
 ## 6. Desafio de laboratório
 
-### 6.1. Criando o departamento de Diretoria
+No desafio, foi criada uma terceira estrutura de departamento, representando a Diretoria.
 
-No desafio, foi proposta a criação de um terceiro departamento chamado Diretoria, utilizando o usuário Beltrano e o grupo `diretoria-group`.
-
-A pasta principal utilizada foi `/srv/diretoria-dept`.
-
-Foram necessários os seguintes procedimentos:
+Primeiramente, criei a pasta e o grupo correspondente.
 
 ```bash
 sudo mkdir -p /srv/diretoria-dept
+
 sudo groupadd diretoria-group
-sudo usermod -aG diretoria-group beltrano
-sudo chown -R administrador:diretoria-group /srv/diretoria-dept
-sudo chmod -R 770 /srv/diretoria-dept
 ```
 
-### 6.2. Criando o arquivo confidencial da Diretoria
+Depois, adicionei o usuário `beltrano` ao grupo da Diretoria.
 
-Dentro da pasta da Diretoria, foi criado o arquivo `orcamento.txt`.
+```bash
+sudo usermod -aG diretoria-group beltrano
+```
+
+Em seguida, defini o proprietário, o grupo e as permissões da pasta.
+
+```bash
+sudo chown -R administrador:diretoria-group /srv/diretoria-dept
+
+sudo chmod 770 /srv/diretoria-dept
+```
+
+Criei o arquivo `orcamento.txt` dentro da pasta e configurei suas permissões.
 
 ```bash
 sudo touch /srv/diretoria-dept/orcamento.txt
+
 sudo chown administrador:diretoria-group /srv/diretoria-dept/orcamento.txt
+
 sudo chmod 660 /srv/diretoria-dept/orcamento.txt
 ```
 
-Essas configurações permitem que o proprietário e os integrantes do grupo da Diretoria tenham acesso ao arquivo, enquanto os demais usuários ficam sem permissão.
+Por fim, realizei os testes com os usuários `beltrano` e `fulano`.
 
-### 6.3. Testando o acesso de Beltrano e Fulano
+![Desafio de acesso do usuário beltrano](imagens/aula5_desafio_beltrano.png)
 
-O usuário Beltrano foi utilizado para verificar o acesso permitido ao departamento da Diretoria.
+O usuário `beltrano`, integrante do grupo `diretoria-group`, deve conseguir acessar a pasta da Diretoria e utilizar o arquivo `orcamento.txt`.
 
-```bash
-su - beltrano
-whoami
-cd /srv/diretoria-dept
-ls -l
-exit
-```
+![Desafio de acesso do usuário fulano](imagens/aula5_desafio_fulano.png)
 
-Depois, foi realizado o teste com Fulano, que não pertence ao grupo `diretoria-group`.
+Já o usuário `fulano`, que pertence ao grupo de TI e não ao grupo da Diretoria, deve receber a mensagem `Permission denied` ao tentar acessar a pasta.
 
-```bash
-su - fulano
-cd /srv/diretoria-dept
-exit
-```
-
-Beltrano deve conseguir acessar o diretório por pertencer ao grupo autorizado. Já Fulano deve receber a mensagem `Permission denied`.
-
-**Evidências:**
-
-![Desafio da Diretoria com Beltrano](aula5_desafio_beltrano.png)
-
-![Desafio da Diretoria com Fulano](aula5_desafio_fulano.png)
-
-Os testes demonstram a aplicação das permissões também no terceiro departamento, reforçando o isolamento entre os usuários.
+Os testes demonstram a importância da separação dos departamentos por grupos e permissões específicas.
 
 ## 7. Explicação dos comandos utilizados
 
-| Comando | Função |
+| Comando | O que significa / o que faz |
 |---|---|
-| `cd /etc` | Acessa o diretório `/etc`. |
+| `cd /etc` | Entra no diretório `/etc`. |
 | `pwd` | Mostra o caminho do diretório atual. |
-| `ls -F` | Lista arquivos e identifica diretórios com uma barra no final. |
-| `ls -R` | Lista diretórios e seus conteúdos de forma recursiva. |
-| `ls -ld` | Mostra informações detalhadas de um diretório. |
-| `tail -n 10` | Mostra as últimas dez linhas de um arquivo. |
-| `mkdir -p` | Cria diretórios e subdiretórios necessários. |
-| `groupadd` | Cria um novo grupo no Linux. |
-| `usermod -aG` | Adiciona um usuário a um grupo complementar. |
-| `id` | Mostra informações de identificação e grupos do usuário. |
-| `chown -R` | Altera proprietário e grupo de arquivos e diretórios recursivamente. |
-| `chmod 770` | Concede controle total ao proprietário e ao grupo, bloqueando os demais. |
-| `chmod 660` | Concede leitura e escrita ao proprietário e ao grupo. |
-| `touch` | Cria um arquivo vazio quando ele ainda não existe. |
+| `ls` | Lista arquivos e diretórios. |
+| `ls -F` | Identifica os tipos de itens na listagem. |
+| `ls -R` | Lista os diretórios e seus conteúdos recursivamente. |
+| `ls -ld` | Mostra informações e permissões de um diretório. |
+| `sudo tail -n 10` | Mostra as últimas 10 linhas de um arquivo. |
+| `mkdir -p` | Cria diretórios e suas subpastas. |
+| `groupadd` | Cria um novo grupo de usuários. |
+| `usermod -aG` | Adiciona um usuário a um grupo sem remover os grupos anteriores. |
+| `id` | Mostra informações de identificação e grupos de um usuário. |
+| `chown -R` | Altera o proprietário e o grupo de arquivos e diretórios recursivamente. |
+| `chmod 770` | Permite acesso completo ao dono e ao grupo, bloqueando os demais. |
+| `chmod 660` | Permite leitura e escrita ao dono e ao grupo, bloqueando os demais. |
+| `touch` | Cria um arquivo vazio caso ele ainda não exista. |
 | `su` | Troca para outro usuário sem iniciar um ambiente de login completo. |
 | `su -` | Troca de usuário iniciando um ambiente de login completo. |
 | `whoami` | Mostra o nome do usuário atual. |
 | `cat` | Exibe o conteúdo de um arquivo. |
-| `exit` | Encerra a sessão do usuário atual. |
+| `echo` | Exibe ou envia um texto para a saída padrão ou para um arquivo. |
 
 ## 8. Problemas e soluções
 
-Durante a atividade, foi necessário observar cuidadosamente as permissões e os grupos associados a cada diretório.
+Durante a realização de atividades que envolvem usuários e grupos no Linux, é importante observar que as alterações de associação aos grupos são aplicadas em uma nova sessão de login.
 
-Um dos pontos importantes foi compreender que a ausência de permissão de execução em um diretório impede que o usuário entre nele.
+Caso um usuário não consiga acessar uma pasta mesmo depois de ter sido adicionado ao grupo correto, uma solução é encerrar a sessão atual utilizando `exit` e entrar novamente com `su - usuário`.
 
-Também foi importante utilizar o parâmetro `-aG` ao adicionar usuários aos grupos, pois ele permite acrescentar um grupo sem remover os demais grupos complementares.
+Também é importante utilizar `sudo` nos comandos que modificam arquivos, diretórios, grupos e permissões do sistema, pois essas operações exigem privilégios administrativos.
 
-Outro cuidado foi utilizar `su -` nos testes, garantindo que o usuário entrasse com seu próprio ambiente de login e suas associações de grupos atualizadas.
+Esses cuidados ajudam a evitar erros durante a configuração das permissões e dos acessos.
 
 ## 9. Conclusão
 
-A atividade permitiu compreender melhor a estrutura de diretórios do Linux e a importância do padrão FHS para a organização do sistema operacional.
+A realização desta atividade permitiu compreender melhor a organização do sistema de arquivos Linux e a importância dos diretórios definidos pelo padrão FHS.
 
-Por meio dos comandos utilizados, foi possível criar diretórios, organizar departamentos, cadastrar grupos, adicionar usuários e configurar permissões específicas para arquivos e pastas.
+Também foi possível aprender a criar estruturas de pastas, organizar usuários em grupos e controlar permissões utilizando os comandos `mkdir`, `groupadd`, `usermod`, `chown` e `chmod`.
 
-Os testes realizados com Fulano, Cicrano e Novato demonstraram como o Linux controla o acesso aos recursos de acordo com os grupos e as permissões estabelecidas.
+Os testes realizados demonstraram que é possível permitir o acesso apenas aos usuários autorizados, impedindo que pessoas de outros departamentos visualizem ou modifiquem arquivos restritos.
 
-O desafio da Diretoria reforçou os conhecimentos adquiridos, mostrando como criar uma estrutura protegida para um novo departamento.
-
-Conclui-se que o gerenciamento adequado de usuários, grupos e permissões é fundamental para a segurança, organização e administração de servidores Linux.
+Concluo que a utilização correta de grupos e permissões é fundamental para a segurança, organização e administração de servidores Linux, principalmente em ambientes que possuem diferentes usuários e departamentos.
