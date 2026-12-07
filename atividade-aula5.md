@@ -1,4 +1,4 @@
-# Aula 05 — Acesso Remoto SSH via Redirecionamento de Portas no VirtualBox e Diagnóstico de Rede
+# Aula 05 — Estrutura de Diretórios do Linux (FHS) e Pastas Departamentais com Permissões
 
 ## 1. Identificação
 
@@ -8,303 +8,352 @@
 - **Turma:** 912-A
 - **Data:** 07/12/2026
 - **Disciplina:** Laboratório de Sistemas Operacionais e Redes
-- **Prática:** Acesso Remoto SSH e Diagnóstico de Rede
 
 ## 2. Objetivo
 
-O objetivo desta atividade foi compreender o funcionamento do acesso remoto por meio do protocolo SSH (Secure Shell), utilizando o redirecionamento de portas do VirtualBox no modo NAT.
+O objetivo desta atividade foi conhecer a estrutura de diretórios padrão do Linux (FHS), compreender a função das principais pastas do sistema e criar uma estrutura de diretórios para simular departamentos de uma empresa.
 
-Também foram realizados procedimentos de diagnóstico de rede no Ubuntu Server e no Windows, incluindo a identificação de interfaces de rede, endereços IP, gateways, rastreamento de rotas, monitoramento de portas TCP e verificação de sessões remotas ativas.
+Também foram praticados comandos para criação de diretórios, gerenciamento de usuários e grupos, alteração de proprietários e configuração de permissões de acesso.
 
 ## 3. Ambiente utilizado
 
-### 3.1. Máquina virtual
-
 - **Virtualizador:** Oracle VM VirtualBox
-- **Sistema operacional:** Ubuntu Server 22.04.5 LTS
-- **Nome da máquina virtual:** ubuntu-avaliacao2
+- **Sistema operacional:** Ubuntu Server
+- **Terminal:** Terminal do Linux
 - **Usuário administrativo:** administrador
-- **Interface de rede:** enp0s3
-- **Endereço IPv4 em NAT:** 10.0.2.15
-- **Máscara de rede:** 255.255.255.0
-- **Gateway padrão:** 10.0.2.2
-- **Endereço MAC:** 08:00:27:51:02:bc
-
-### 3.2. Configuração de hardware de referência do laboratório
-
-- **Memória RAM:** 512 MB
-- **Processadores virtuais:** 1 CPU
-- **Armazenamento:** 32 GB de disco virtual VDI com alocação dinâmica.
-
-Esses são os parâmetros padrão de referência indicados no material da disciplina.
-
-### 3.3. Máquina hospedeira
-
-- **Sistema operacional:** Windows
-- **Terminal utilizado:** Windows PowerShell
-- **Endereço de conexão SSH:** 127.0.0.1
-- **Porta do hospedeiro:** 5222
-- **Porta do servidor SSH:** 22
+- **Usuários utilizados:** fulano, cicrano, beltrano e novato.
 
 ## 4. Procedimentos realizados
 
-### 4.1. Diagnóstico inicial da rede no Ubuntu Server
+### 4.1. Passo 1 — Explorando as pastas do sistema
 
-Inicialmente, foi acessado o Ubuntu Server pelo VirtualBox utilizando o usuário administrador.
-
-Foi utilizado o comando:
+Inicialmente, foi acessada a raiz do sistema Linux utilizando o comando `cd /`. Em seguida, foi utilizado `ls` para visualizar os diretórios principais.
 
 ```bash
-netplan status
+cd /
+ls
 ```
 
-Esse comando permite consultar o estado das interfaces de rede e verificar suas configurações.
-
-Em seguida, foi verificada a instalação do servidor SSH:
+Depois, foram consultados os diretórios `/bin` e `/sbin` para verificar se são links simbólicos.
 
 ```bash
-dpkg -l | grep openssh-server
+ls -ld /bin /sbin
 ```
 
-Para instalar as ferramentas necessárias ao diagnóstico de rede, foram utilizados:
+Também foi acessado o diretório `/etc`, utilizando os comandos `pwd` e `ls -F | head -n 15` para identificar a localização atual e listar os primeiros itens.
 
 ```bash
-sudo apt update
-sudo apt install -y net-tools traceroute
+cd /etc
+pwd
+ls -F | head -n 15
 ```
 
-Caso o servidor SSH não estivesse instalado, foi utilizado:
+Por último, foram consultados os registros de autenticação do sistema.
 
 ```bash
-sudo apt install -y openssh-server
+sudo tail -n 10 /var/log/auth.log
 ```
 
-### 4.2. Inspeção das interfaces de rede com ifconfig
+**Evidências:**
 
-Foi utilizado o comando:
+![Listagem da raiz](aula5_ls_raiz.png)
+
+![Diretórios bin e sbin](aula5_bin_sbin.png)
+
+![Consulta do diretório etc](aula5_etc_pwd.png)
+
+![Registros de autenticação](aula5_auth_log.png)
+
+Os comandos permitiram conhecer a organização dos diretórios do Linux. Também foi possível observar a função dos diretórios principais e consultar informações relacionadas à autenticação do sistema.
+
+### 4.2. Passo 2 — Criando as pastas dos departamentos
+
+Nesta etapa, foi criada uma estrutura de diretórios para representar dois departamentos de uma empresa: Tecnologia da Informação e Vendas.
+
+O departamento de TI recebeu a pasta `ti-dept`, com a subpasta `projetos`. O departamento de Vendas recebeu a pasta `vendas-dept`, com a subpasta `relatorios`.
+
+Para criar os diretórios de uma só vez, foi utilizado o comando `mkdir -p`.
 
 ```bash
-ifconfig
+cd /srv
+sudo mkdir -p ti-dept/projetos vendas-dept/relatorios
+ls -R
 ```
 
-Esse comando permite visualizar as interfaces de rede, os endereços IPv4, as máscaras de sub-rede e os endereços MAC.
-
-A interface principal identificada foi `enp0s3`, configurada no modo NAT.
-
-O endereço IPv4 registrado anteriormente foi `10.0.2.15`, com máscara `255.255.255.0`.
+O comando `ls -R` foi utilizado para visualizar a estrutura criada, incluindo as subpastas.
 
 **Evidência:**
 
-![Diagnóstico das interfaces com ifconfig](imagens/aula5_ifconfig.png)
+![Criação e listagem dos diretórios](aula5_mkdir_ls_r.png)
 
-### 4.3. Verificação do gateway com route -n
+A listagem permite verificar a criação das pastas dos dois departamentos e suas respectivas subpastas.
 
-Foi utilizado o comando:
+### 4.3. Passo 3 — Criando os grupos e adicionando os usuários
 
-```bash
-route -n
-```
-
-Esse comando apresenta a tabela de roteamento do Linux.
-
-A rota padrão é identificada pelo destino `0.0.0.0`, indicando o gateway utilizado para encaminhar o tráfego destinado a outras redes.
-
-No modo NAT, o gateway de referência identificado foi `10.0.2.2`, através da interface `enp0s3`.
-
-**Evidência:**
-
-![Tabela de rotas com route -n](imagens/aula5_route.png)
-
-### 4.4. Rastreamento de rotas com traceroute
-
-Foi utilizado o comando:
+Foram criados dois grupos para separar os usuários de acordo com seus departamentos.
 
 ```bash
-traceroute 8.8.8.8
+sudo groupadd ti-group
+sudo groupadd vendas-group
 ```
 
-O utilitário traceroute permite observar os saltos percorridos pelos pacotes até um destino externo.
-
-O primeiro salto esperado no modo NAT é o gateway virtual do VirtualBox, `10.0.2.2`.
-
-Os demais saltos representam os roteadores intermediários encontrados no caminho até o destino.
-
-**Evidência:**
-
-![Rastreamento de rotas com traceroute](imagens/aula5_traceroute.png)
-
-### 4.5. Inspeção de usuários conectados com w
-
-Foi utilizado o comando:
+Em seguida, os usuários foram adicionados aos respectivos grupos utilizando o comando `usermod -aG`.
 
 ```bash
-w
+sudo usermod -aG ti-group fulano
+sudo usermod -aG vendas-group cicrano
 ```
 
-Esse comando apresenta os usuários conectados ao servidor, os terminais utilizados, o tempo de atividade e os processos em execução.
-
-Na conexão local, o terminal esperado é identificado como `tty1`.
-
-**Evidência:**
-
-![Usuários e terminais conectados](imagens/aula5_w_local.png)
-
-## 5. Diagnóstico no Windows e configuração do redirecionamento
-
-### 5.1. Inspeção das interfaces do Windows
-
-No Windows, foi aberto o PowerShell e executado o comando:
-
-```powershell
-ipconfig /all
-```
-
-Esse comando permite consultar os adaptadores de rede, os endereços IPv4, as máscaras de sub-rede, os gateways e os endereços MAC do computador hospedeiro.
-
-A comparação entre o endereço MAC do Windows e o endereço MAC da máquina virtual permite identificar as interfaces físicas e virtuais utilizadas.
-
-### 5.2. Verificação da porta antes do redirecionamento
-
-Antes de configurar o redirecionamento de portas, foi executado no PowerShell:
-
-```powershell
-netstat -an | findstr 5222
-```
-
-A finalidade foi verificar se a porta TCP 5222 estava sendo utilizada ou permanecia sem uma conexão em escuta.
-
-Antes da criação da regra, não deveria aparecer nenhuma linha correspondente à porta 5222.
-
-**Evidência:**
-
-![Verificação da porta antes do redirecionamento](imagens/aula5_netstat_antes.png)
-
-### 5.3. Configuração do redirecionamento de portas no VirtualBox
-
-Com a máquina virtual desligada, foi acessada a configuração de rede do VirtualBox.
-
-O procedimento realizado foi:
-
-1. Selecionar a máquina virtual Ubuntu Server.
-2. Abrir Configurações.
-3. Entrar na opção Rede.
-4. Selecionar Adaptador 1.
-5. Manter o modo de conexão NAT.
-6. Abrir a opção Avançado.
-7. Entrar em Redirecionamento de Portas.
-8. Criar uma nova regra de redirecionamento.
-
-A regra configurada possui os seguintes parâmetros:
-
-| Campo | Configuração |
-|---|---|
-| Nome | SSH |
-| Protocolo | TCP |
-| IP do hospedeiro | 127.0.0.1 |
-| Porta do hospedeiro | 5222 |
-| IP do convidado | 10.0.2.15 |
-| Porta do convidado | 22 |
-
-Essa configuração permite encaminhar as conexões recebidas na porta 5222 do Windows para a porta 22 do Ubuntu Server.
-
-**Evidência:**
-
-![Regra de redirecionamento SSH no VirtualBox](imagens/aula5_regra_ssh.png)
-
-### 5.4. Verificação da porta após o redirecionamento
-
-Após salvar a regra, foi aberto novamente o PowerShell do Windows.
-
-O comando utilizado foi:
-
-```powershell
-netstat -an | findstr 5222
-```
-
-A porta 5222 deveria aparecer no estado `LISTENING`, indicando que o VirtualBox está aguardando conexões nessa porta.
-
-**Evidência:**
-
-![Porta 5222 em estado LISTENING](imagens/aula5_netstat_listening.png)
-
-## 6. Teste de conexão SSH remota
-
-### 6.1. Conexão pelo PowerShell
-
-Para estabelecer a conexão remota, foi utilizado o comando:
-
-```powershell
-ssh -p 5222 administrador@127.0.0.1
-```
-
-Na primeira conexão, foi necessário confirmar a autenticidade da chave do servidor digitando:
-
-```text
-yes
-```
-
-Em seguida, foi informada a senha do usuário administrador.
-
-O acesso permite utilizar o terminal do Ubuntu Server remotamente através do Windows.
-
-**Evidência:**
-
-![Conexão remota SSH pelo PowerShell](imagens/aula5_ssh_conexao.png)
-
-### 6.2. Verificação da conexão ativa com netstat
-
-Com a sessão SSH aberta, foi utilizada uma segunda janela do PowerShell.
-
-O comando executado foi:
-
-```powershell
-netstat -an | findstr 5222
-```
-
-Durante uma conexão ativa, o estado `ESTABLISHED` indica que existe uma comunicação TCP estabelecida entre o cliente SSH e a porta de redirecionamento do VirtualBox.
-
-**Evidência:**
-
-![Conexão TCP em estado ESTABLISHED](imagens/aula5_netstat_established.png)
-
-### 6.3. Verificação da sessão SSH com w
-
-Dentro do terminal remoto conectado ao Ubuntu Server, foi executado:
+Depois, foram consultadas as informações dos usuários com o comando `id`.
 
 ```bash
-w
+id fulano
+id cicrano
 ```
 
-A saída permite observar a sessão local `tty1` e a sessão remota identificada como `pts/0`.
-
-O terminal `pts/0` representa uma sessão aberta remotamente por meio do SSH.
+O usuário Fulano foi associado ao grupo `ti-group`, enquanto Cicrano foi associado ao grupo `vendas-group`. O usuário Novato permaneceu sem esses grupos departamentais.
 
 **Evidência:**
 
-![Verificação da sessão remota com w](imagens/aula5_w_ssh.png)
+![Identificação de usuários e grupos](aula5_grupos_id.png)
 
-Para encerrar a conexão remota, foi utilizado:
+A consulta permite verificar os grupos aos quais cada usuário pertence, demonstrando como o Linux organiza os acessos por meio de grupos.
+
+### 4.4. Passo 4 — Definindo donos e permissões das pastas
+
+Inicialmente, foram verificadas as permissões e os proprietários das pastas criadas.
 
 ```bash
+ls -ld ti-dept vendas-dept
+```
+
+Depois, foi utilizado o comando `chown` para definir o usuário administrador como proprietário e atribuir o grupo correspondente a cada departamento.
+
+```bash
+sudo chown -R administrador:ti-group ti-dept
+sudo chown -R administrador:vendas-group vendas-dept
+```
+
+Em seguida, foi aplicada a permissão `770` nas duas estruturas.
+
+```bash
+sudo chmod -R 770 ti-dept
+sudo chmod -R 770 vendas-dept
+```
+
+Por fim, foi realizada uma nova consulta para verificar as alterações.
+
+```bash
+ls -ld ti-dept vendas-dept
+```
+
+A permissão `770` significa que o proprietário e os integrantes do grupo possuem permissão de leitura, escrita e execução. Os demais usuários não possuem acesso.
+
+**Evidência:**
+
+![Alteração de proprietários e permissões](aula5_chown_chmod.png)
+
+O resultado permite verificar a configuração dos proprietários, grupos e permissões das pastas departamentais.
+
+### 4.5. Passo 5 — Criando um arquivo confidencial
+
+Foi criado um arquivo chamado `arquitetura_rede.txt` dentro da pasta de projetos do departamento de TI.
+
+```bash
+sudo touch ti-dept/projetos/arquitetura_rede.txt
+```
+
+Depois, foram definidos o proprietário, o grupo e as permissões do arquivo.
+
+```bash
+sudo chown administrador:ti-group ti-dept/projetos/arquitetura_rede.txt
+sudo chmod 660 ti-dept/projetos/arquitetura_rede.txt
+```
+
+Para verificar as configurações, foi utilizado:
+
+```bash
+ls -l ti-dept/projetos/
+```
+
+A permissão `660` permite que o proprietário e os integrantes do grupo leiam e modifiquem o arquivo, enquanto os demais usuários não possuem acesso.
+
+**Evidência:**
+
+![Arquivo com permissão 660](aula5_arquivo_660.png)
+
+A configuração demonstra como proteger arquivos confidenciais, restringindo o acesso somente ao proprietário e aos integrantes do grupo autorizado.
+
+## 5. Testes de isolamento
+
+Após configurar os grupos e as permissões, foram realizados testes com diferentes usuários para verificar se cada um conseguia acessar somente os diretórios permitidos.
+
+### 5.1. Teste A — Usuário Fulano
+
+O primeiro teste foi realizado com o usuário Fulano, que pertence ao grupo `ti-group`.
+
+```bash
+su - fulano
+whoami
+pwd
+cd /srv/ti-dept
+ls -l projetos/
+echo "Rede do lab: 172.20.20.0/22" >> projetos/arquitetura_rede.txt
+cat projetos/arquitetura_rede.txt
 exit
 ```
 
-## 7. Problemas, soluções e conclusão
+Como Fulano pertence ao grupo de TI, ele possui autorização para acessar a pasta, visualizar o arquivo e realizar alterações.
 
-### 7.1. Problemas e soluções
+**Evidência:**
 
-Durante a execução da prática, foram analisadas possíveis dificuldades relacionadas à instalação dos utilitários de diagnóstico, ao funcionamento do serviço SSH e à configuração do redirecionamento de portas.
+![Teste A com Fulano](aula5_teste_a_fulano.png)
 
-A configuração correta da regra NAT é essencial para permitir que o Windows alcance o servidor Ubuntu por meio da porta 5222, encaminhando a conexão para a porta 22 da máquina virtual.
+O teste demonstra o acesso permitido ao departamento de TI, conforme as permissões configuradas.
 
-O uso dos comandos `netstat -an`, `ssh` e `w` permite verificar diferentes etapas da comunicação remota.
+### 5.2. Teste B — Usuário Cicrano
 
-### 7.2. Conclusão
+O segundo teste foi realizado com o usuário Cicrano, que pertence ao grupo `vendas-group`.
 
-A atividade permitiu compreender o funcionamento do protocolo SSH e sua utilização para administrar servidores Linux remotamente.
+```bash
+su - cicrano
+cd /srv/ti-dept
+cd /srv/vendas-dept
+ls
+exit
+```
 
-Também foi possível estudar o funcionamento do modo NAT do VirtualBox, a importância do redirecionamento de portas e os procedimentos de diagnóstico de rede nos sistemas Windows e Linux.
+Ao tentar acessar a pasta do departamento de TI, o usuário recebe a mensagem `Permission denied`, pois não pertence ao grupo autorizado.
 
-A utilização dos comandos `ifconfig`, `route -n`, `traceroute`, `netstat -an` e `w` demonstrou como é possível identificar interfaces, gateways, caminhos de rede, portas TCP e sessões de usuários conectados.
+Entretanto, consegue acessar normalmente a pasta do departamento de Vendas.
 
-Dessa forma, a prática contribuiu para o desenvolvimento de conhecimentos sobre administração de servidores, conectividade e acesso remoto seguro.
+**Evidência:**
+
+![Teste B com Cicrano](aula5_teste_b_cicrano.png)
+
+O resultado demonstra que o isolamento entre departamentos está funcionando corretamente.
+
+### 5.3. Teste C — Usuário Novato
+
+O terceiro teste foi realizado com o usuário Novato, que não pertence aos grupos departamentais.
+
+```bash
+su - novato
+cd /srv/ti-dept
+cd /srv/vendas-dept
+exit
+```
+
+O usuário Novato não possui autorização para acessar nenhuma das duas pastas, recebendo a mensagem `Permission denied` nas tentativas.
+
+**Evidência:**
+
+![Teste C com Novato](aula5_teste_c_novato.png)
+
+O teste demonstra que usuários externos aos grupos departamentais não conseguem acessar os diretórios protegidos.
+
+## 6. Desafio de laboratório
+
+### 6.1. Criando o departamento de Diretoria
+
+No desafio, foi proposta a criação de um terceiro departamento chamado Diretoria, utilizando o usuário Beltrano e o grupo `diretoria-group`.
+
+A pasta principal utilizada foi `/srv/diretoria-dept`.
+
+Foram necessários os seguintes procedimentos:
+
+```bash
+sudo mkdir -p /srv/diretoria-dept
+sudo groupadd diretoria-group
+sudo usermod -aG diretoria-group beltrano
+sudo chown -R administrador:diretoria-group /srv/diretoria-dept
+sudo chmod -R 770 /srv/diretoria-dept
+```
+
+### 6.2. Criando o arquivo confidencial da Diretoria
+
+Dentro da pasta da Diretoria, foi criado o arquivo `orcamento.txt`.
+
+```bash
+sudo touch /srv/diretoria-dept/orcamento.txt
+sudo chown administrador:diretoria-group /srv/diretoria-dept/orcamento.txt
+sudo chmod 660 /srv/diretoria-dept/orcamento.txt
+```
+
+Essas configurações permitem que o proprietário e os integrantes do grupo da Diretoria tenham acesso ao arquivo, enquanto os demais usuários ficam sem permissão.
+
+### 6.3. Testando o acesso de Beltrano e Fulano
+
+O usuário Beltrano foi utilizado para verificar o acesso permitido ao departamento da Diretoria.
+
+```bash
+su - beltrano
+whoami
+cd /srv/diretoria-dept
+ls -l
+exit
+```
+
+Depois, foi realizado o teste com Fulano, que não pertence ao grupo `diretoria-group`.
+
+```bash
+su - fulano
+cd /srv/diretoria-dept
+exit
+```
+
+Beltrano deve conseguir acessar o diretório por pertencer ao grupo autorizado. Já Fulano deve receber a mensagem `Permission denied`.
+
+**Evidências:**
+
+![Desafio da Diretoria com Beltrano](aula5_desafio_beltrano.png)
+
+![Desafio da Diretoria com Fulano](aula5_desafio_fulano.png)
+
+Os testes demonstram a aplicação das permissões também no terceiro departamento, reforçando o isolamento entre os usuários.
+
+## 7. Explicação dos comandos utilizados
+
+| Comando | Função |
+|---|---|
+| `cd /etc` | Acessa o diretório `/etc`. |
+| `pwd` | Mostra o caminho do diretório atual. |
+| `ls -F` | Lista arquivos e identifica diretórios com uma barra no final. |
+| `ls -R` | Lista diretórios e seus conteúdos de forma recursiva. |
+| `ls -ld` | Mostra informações detalhadas de um diretório. |
+| `tail -n 10` | Mostra as últimas dez linhas de um arquivo. |
+| `mkdir -p` | Cria diretórios e subdiretórios necessários. |
+| `groupadd` | Cria um novo grupo no Linux. |
+| `usermod -aG` | Adiciona um usuário a um grupo complementar. |
+| `id` | Mostra informações de identificação e grupos do usuário. |
+| `chown -R` | Altera proprietário e grupo de arquivos e diretórios recursivamente. |
+| `chmod 770` | Concede controle total ao proprietário e ao grupo, bloqueando os demais. |
+| `chmod 660` | Concede leitura e escrita ao proprietário e ao grupo. |
+| `touch` | Cria um arquivo vazio quando ele ainda não existe. |
+| `su` | Troca para outro usuário sem iniciar um ambiente de login completo. |
+| `su -` | Troca de usuário iniciando um ambiente de login completo. |
+| `whoami` | Mostra o nome do usuário atual. |
+| `cat` | Exibe o conteúdo de um arquivo. |
+| `exit` | Encerra a sessão do usuário atual. |
+
+## 8. Problemas e soluções
+
+Durante a atividade, foi necessário observar cuidadosamente as permissões e os grupos associados a cada diretório.
+
+Um dos pontos importantes foi compreender que a ausência de permissão de execução em um diretório impede que o usuário entre nele.
+
+Também foi importante utilizar o parâmetro `-aG` ao adicionar usuários aos grupos, pois ele permite acrescentar um grupo sem remover os demais grupos complementares.
+
+Outro cuidado foi utilizar `su -` nos testes, garantindo que o usuário entrasse com seu próprio ambiente de login e suas associações de grupos atualizadas.
+
+## 9. Conclusão
+
+A atividade permitiu compreender melhor a estrutura de diretórios do Linux e a importância do padrão FHS para a organização do sistema operacional.
+
+Por meio dos comandos utilizados, foi possível criar diretórios, organizar departamentos, cadastrar grupos, adicionar usuários e configurar permissões específicas para arquivos e pastas.
+
+Os testes realizados com Fulano, Cicrano e Novato demonstraram como o Linux controla o acesso aos recursos de acordo com os grupos e as permissões estabelecidas.
+
+O desafio da Diretoria reforçou os conhecimentos adquiridos, mostrando como criar uma estrutura protegida para um novo departamento.
+
+Conclui-se que o gerenciamento adequado de usuários, grupos e permissões é fundamental para a segurança, organização e administração de servidores Linux.
